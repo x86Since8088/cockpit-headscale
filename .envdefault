@@ -31,7 +31,8 @@
 
 # The headscale binary. Absolute path to a real executable.
 #
-# The value below is this host's: the Canonical snap. Note it is NOT
+# The value below is for the Canonical snap. For the upstream .deb use
+# /usr/bin/headscale. Note it is NOT
 # /snap/bin/headscale - that is a shim symlinked to /usr/bin/snap, and going
 # through it costs a `snap run` confinement round-trip on every call. `current`
 # is a stable symlink the snap maintains across revisions, so this path survives
@@ -46,12 +47,14 @@ HEADSCALE_BIN=/snap/headscale/current/bin/headscale
 # binary's compiled-in default is /etc/headscale/config.yaml, which does not
 # exist under the snap, and the snap injects HEADSCALE_CONFIG into its own
 # wrapper environment only - not into a call to the real binary.
+# (.deb: /etc/headscale/config.yaml)
 HEADSCALE_CONFIG=/var/snap/headscale/common/config.yaml
 
 # The systemd unit, when there is one. The Canonical snap names its service
 # "headscaled", not "headscale", and other packagings differ. Leave EMPTY to let
 # hs-admin probe the usual names; set it when the unit has a name nothing would
 # guess.
+# (.deb: headscale.service)
 HEADSCALE_UNIT=snap.headscale.headscaled.service
 
 # The gRPC control socket. Leave EMPTY - the normal case - and hs-admin reads

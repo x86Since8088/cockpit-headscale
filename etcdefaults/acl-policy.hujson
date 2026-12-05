@@ -1,4 +1,4 @@
-// headscale ACL policy for the edt1 tailnet.  HuJSON: comments and trailing
+// headscale ACL policy for an example tailnet.  HuJSON: comments and trailing
 // commas are allowed.
 //
 // WHY THIS FILE EXISTS AT ALL
@@ -29,11 +29,11 @@
   // Who is allowed to apply a tag to a node. A tag used but not declared here
   // is rejected at `headscale nodes tag` time.
   // headscale 0.26 (policy v2) requires every user alias to contain "@". A
-  // local user with no email address is written "<name>@" - bare "eddie" is
+  // local user with no email address is written "<name>@" - bare "admin" is
   // rejected at load time with "Invalid Owner", and headscale then refuses to
   // start at all rather than running without a policy.
   "groups": {
-    "group:admins": ["eddie@"],
+    "group:admins": ["admin@"],
   },
 
   "tagOwners": {
@@ -45,12 +45,12 @@
   // ------------------------------------------------------------------- hosts
   // Named aliases so the ACL rules below read as intent rather than as CIDRs.
   "hosts": {
-    "lan":             "192.168.2.0/24",
-    "lab":             "172.16.4.0/24",
-    "static-edt":      "172.15.4.0/24",
-    "edy-lab":         "172.20.10.0/24",
-    "podman-rproxy":   "172.30.10.0/24",
-    "podman-edy-dev":  "10.90.0.0/24",
+    "lan":             "192.0.2.0/24",
+    "lab":             "198.51.100.0/24",
+    "dmz":      "203.0.113.0/24",
+    "vm-net":         "10.20.10.0/24",
+    "proxy-net":   "10.30.10.0/24",
+    "dev-net":  "10.90.0.0/24",
     "podman-default":  "10.88.0.0/16",
     "libvirt-default": "192.168.122.0/24",
   },
@@ -60,11 +60,11 @@
   // advertises any of these gets it approved without operator action.
   "autoApprovers": {
     "routes": {
-      "192.168.2.0/24":   ["tag:router"],
-      "172.16.4.0/24":    ["tag:router"],
-      "172.15.4.0/24":    ["tag:router"],
-      "172.20.10.0/24":   ["tag:router"],
-      "172.30.10.0/24":   ["tag:router"],
+      "192.0.2.0/24":   ["tag:router"],
+      "198.51.100.0/24":    ["tag:router"],
+      "203.0.113.0/24":    ["tag:router"],
+      "10.20.10.0/24":   ["tag:router"],
+      "10.30.10.0/24":   ["tag:router"],
       "10.90.0.0/24":     ["tag:router"],
       "10.88.0.0/16":     ["tag:router"],
       "192.168.122.0/24": ["tag:router"],
@@ -86,10 +86,10 @@
       "dst": [
         "lan:*",
         "lab:*",
-        "static-edt:*",
-        "edy-lab:*",
-        "podman-rproxy:*",
-        "podman-edy-dev:*",
+        "dmz:*",
+        "vm-net:*",
+        "proxy-net:*",
+        "dev-net:*",
         "podman-default:*",
         "libvirt-default:*",
       ],

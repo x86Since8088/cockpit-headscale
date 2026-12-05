@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.2 - 2026-12-04
+
+Documentation and generic-example fixes.
+
+- README: licence line now says GPL-3.0, matching `LICENSE`. New Quick start
+  covers installing headscale from the upstream `.deb` as well as the snap, and
+  documents the `.env` keys `HEADSCALE_BIN`, `HEADSCALE_CONFIG` and
+  `HEADSCALE_UNIT` with the values for each packaging.
+- Shipped example policies (`etcdefaults/`), the route catalogue in `hs-admin`
+  and one note no longer carry the original author's hosts, LAN prefixes or user
+  name; they use documentation prefixes (`192.0.2.0/24`, `198.51.100.0/24`,
+  `203.0.113.0/24`) and `admin@`. Edit them for your site.
+
 ## 1.1.1 - 2026-09-07
 
 Install classification is now decided by LAYOUT, not by a development-root path

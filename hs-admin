@@ -132,25 +132,25 @@ cfg_load() {
 cfg_load || true    # deferred; --help works on an uninstalled box
 
 # --------------------------------------------------------------------------
-# Destination catalogue for this host (EDT1). The UI must never hardcode a
+# Destination catalogue (EXAMPLE values - edit for your site). The UI must never hardcode a
 # subnet; `hs-admin catalogue` hands it these and `--routes` accepts the ids.
 # --------------------------------------------------------------------------
-CAT_IDS=(lan static-edt lab tunnel)
+CAT_IDS=(lan dmz lab tunnel)
 cat_cidr() {
     case "$1" in
-        lan)        echo "192.168.2.0/24" ;;
-        static-edt) echo "172.15.4.0/24"  ;;
-        lab)        echo "172.16.4.0/24"  ;;
-        tunnel)     echo "172.16.0.0/24"  ;;
+        lan)        echo "192.0.2.0/24" ;;
+        dmz)        echo "203.0.113.0/24"  ;;
+        lab)        echo "198.51.100.0/24"  ;;
+        tunnel)     echo "10.16.0.0/24"  ;;
         *)          return 1 ;;
     esac
 }
 cat_desc() {
     case "$1" in
-        lan)        echo "physical LAN behind bridge0" ;;
-        static-edt) echo "podman static network (br-static-edt)" ;;
-        lab)        echo "lab network, static addressing, services via edy-proxy-go" ;;
-        tunnel)     echo "the WireGuard tunnel subnet on this host (wg0)" ;;
+        lan)        echo "the physical LAN" ;;
+        dmz)        echo "a DMZ / container network" ;;
+        lab)        echo "lab network with static addressing" ;;
+        tunnel)     echo "the VPN tunnel subnet on this host" ;;
     esac
 }
 
@@ -813,7 +813,7 @@ EOF
     if [[ $ephemeral == true ]]; then
         add_note "This key is EPHEMERAL: headscale removes the node automatically once it goes offline. Do not use an ephemeral key for a subnet router - its approved routes disappear with it."
     fi
-    add_note "Control server is ${url}, bound to ${listen}. On EDT1 that address lives on the virbr-edy libvirt bridge, so a client can only finish the join if it can actually reach ${url} - from the edy-lab VM network, across the WireGuard tunnel, or through a reverse proxy. Check first with: curl -s ${url}/health"
+    add_note "Control server is ${url}, bound to ${listen}. If that address is on an internal bridge, a client can only finish the join if it can actually reach ${url} - from that network, across a VPN tunnel, or through a reverse proxy. Check first with: curl -s ${url}/health"
     case $os in
       linux)   add_note "On Linux --accept-routes is OFF by default, which is why it is spelled out in the join command. Windows and macOS accept routes by default; the flag is passed on every platform anyway so the same command is correct everywhere." ;;
       windows) add_note "Windows accepts subnet routes by default; the flag is included so the command matches every other platform. --unattended keeps the tunnel up when no user is logged in - drop it on a personal laptop, keep it on a server or kiosk." ;;

@@ -8,7 +8,8 @@ with no build step, no `npm`, no bundler and no framework. The only external
 thing it loads is Cockpit's own `../base1/cockpit.js`. Copy four files into
 `/usr/share/cockpit/headscale` and it works.
 
-Written against **headscale 0.26.1**, installed as the Canonical snap.
+Written against **headscale 0.26.1**. It works with headscale installed either
+as the Canonical snap or from the upstream `.deb` (see Quick start).
 
 
 ## What it does
@@ -72,6 +73,57 @@ These are design constraints, not incidental behaviour.
   and why.
 
 
+## Quick start (fresh Ubuntu 26.04 with Cockpit)
+
+The plugin manages a headscale you have already installed; it never installs,
+configures or modifies headscale itself. Install headscale one of two ways, then
+deploy the plugin.
+
+**Option A - the upstream `.deb`** (the release asset from
+<https://github.com/juanfont/headscale/releases>; pick the one matching your
+architecture):
+
+```sh
+HS_VER=0.26.1
+curl -fsSLo /tmp/headscale.deb \
+  "https://github.com/juanfont/headscale/releases/download/v${HS_VER}/headscale_${HS_VER}_linux_amd64.deb"
+sudo apt-get install -y /tmp/headscale.deb     # installs /usr/bin/headscale and headscale.service
+```
+
+**Option B - the Canonical snap:** `sudo snap install headscale`.
+
+Then deploy the plugin:
+
+```sh
+sudo apt-get install -y git jq
+git clone https://github.com/x86Since8088/cockpit-headscale
+cd cockpit-headscale
+sudo ./deploy.sh
+```
+
+`deploy.sh` seeds `/opt/cockpit-headscale/.env` from `.envdefault`, which
+describes the **snap**. For the `.deb`, edit that file so the three keys point at
+the package's paths (the helper re-reads it on every call, no restart needed):
+
+```sh
+sudo sed -i \
+  -e 's|^HEADSCALE_BIN=.*|HEADSCALE_BIN=/usr/bin/headscale|' \
+  -e 's|^HEADSCALE_CONFIG=.*|HEADSCALE_CONFIG=/etc/headscale/config.yaml|' \
+  -e 's|^HEADSCALE_UNIT=.*|HEADSCALE_UNIT=headscale.service|' \
+  /opt/cockpit-headscale/.env
+```
+
+| key | snap | upstream `.deb` |
+|---|---|---|
+| `HEADSCALE_BIN` | `/snap/headscale/current/bin/headscale` | `/usr/bin/headscale` |
+| `HEADSCALE_CONFIG` | `/var/snap/headscale/common/config.yaml` | `/etc/headscale/config.yaml` |
+| `HEADSCALE_UNIT` | `snap.headscale.headscaled.service` | `headscale.service` |
+
+Reload Cockpit and open "Headscale"; the Overview checklist says which of these
+it found. If headscale is not installed yet the page says so rather than failing.
+
+---
+
 ## Install and deploy
 
 There are **two** processes and they are not the same thing.
@@ -100,7 +152,7 @@ sudo ./deploy.sh --remove             # remove the deployed tree too
 That produces:
 
 ```
-/opt/cockpit-headscale/payload -> payload-1.1.0/     bin/hs-admin, index.html, ...
+/opt/cockpit-headscale/payload -> payload-<version>/     bin/hs-admin, index.html, ...
 /opt/cockpit-headscale/.env                          your settings   0644 root:root
 /etc/cockpit-headscale/install.conf                  what install.sh did
 /usr/share/cockpit/headscale/*  -> payload/*         per-file symlinks
@@ -273,7 +325,7 @@ headscale.js    all logic
 headscale.css   all styling, both themes
 ```
 
-## Notes on this host's headscale (the snap)
+## Notes on the headscale snap
 
 The Canonical snap does not behave the way the upstream documentation assumes.
 
@@ -403,7 +455,7 @@ All text meets WCAG AA contrast in both themes (measured worst case 4.97:1).
 
 ## Licence
 
-BSD-3-Clause, matching headscale and the upstream plugin.
+GPL-3.0, as in the `LICENSE` file in this repository.
 
 ---
 

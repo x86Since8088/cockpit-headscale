@@ -91,3 +91,13 @@ HS_POLICY_INTERVAL=30
 # The tailscale client binary hs-policy inspects on a subnet router. A bare name
 # is resolved on PATH; give an absolute path if it is not on the daemon's.
 TAILSCALE_BIN=tailscale
+
+# --------------------------------------------------------- the route catalogue
+
+# Named destinations for `hs-admin catalogue` and `--routes`/`--advertise-routes`
+# (ids are accepted wherever a CIDR is). Comma-separated id=CIDR pairs; an id is
+# [a-z0-9-]+, a CIDR is IPv4 or IPv6. Bad entries are skipped with a warning.
+# Empty (the default) means no named destinations - literal CIDRs still work.
+# Example:
+#   HS_ROUTE_CATALOG=lan=192.0.2.0/24,dmz=203.0.113.0/24,lab=198.51.100.0/24
+HS_ROUTE_CATALOG=

@@ -244,6 +244,7 @@ matter:
 | `HEADSCALE_BIN` | the binary. Required; there is no distribution layout to fall back to |
 | `HEADSCALE_CONFIG` | `config.yaml`. Must be passed explicitly on every call — the binary's compiled-in default does not exist under the snap |
 | `HEADSCALE_UNIT` | the systemd unit, when it has a name nothing would guess |
+| `HS_ROUTE_CATALOG` | optional named destinations, `id=CIDR,id=CIDR,...` (id `[a-z0-9-]+`, IPv4/IPv6 CIDR; bad entries skipped with a warning). Empty means none; literal CIDRs always work. Used by `hs-admin catalogue` and `--routes` |
 | `HEADSCALE_SOCKET` | override only; empty means "read `unix_socket:` from the config", so there is one source of truth |
 | `HS_POLICY_FILE`, `HS_ACL_POLICY_FILE` | the two policy files, seeded missing-only to the paths these keys name |
 | `HS_POLICY_INTERVAL` | reconcile period, read by the unit and by `hs-policy` |

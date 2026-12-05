@@ -21,7 +21,7 @@
     "     ORDER. A podman/libvirt/docker restart or any iptables-restore strips",
     "     the jump; the ts-* chains survive intact and are simply never reached.",
     "     Worse, if LIBVIRT_FWI ends up ahead of ts-forward, the libvirt networks",
-    "     (172.20.10.0/24 and 192.168.122.0/24) are REJECTed for tailnet clients",
+    "     (10.20.10.0/24 and 192.168.122.0/24) are REJECTed for tailnet clients",
     "     while every other route keeps working.",
     "  3. The advertised set itself. `tailscale up` is NOT additive: a later bare",
     "     `tailscale up` drops --advertise-routes and --advertise-exit-node, and",
@@ -37,19 +37,19 @@
     "net.ipv6.conf.all.forwarding": "1"
   },
 
-  "control_server": "https://192.168.2.14:8085",
+  "control_server": "https://headscale.example.com:8085",
 
   "router": {
-    "hostname": "edt1-router",
+    "hostname": "example-router",
     "advertise_exit_node": true,
     "accept_dns": false,
-    "note": "accept_dns is false on purpose: edt1 runs its own resolver, and letting the tailnet push MagicDNS over the host would hijack DNS for every service on it.",
+    "note": "accept_dns is false on purpose: the host runs its own resolver, and letting the tailnet push MagicDNS over the host would hijack DNS for every service on it.",
     "advertise_routes": [
-      "192.168.2.0/24",
-      "172.16.4.0/24",
-      "172.15.4.0/24",
-      "172.20.10.0/24",
-      "172.30.10.0/24",
+      "192.0.2.0/24",
+      "198.51.100.0/24",
+      "203.0.113.0/24",
+      "10.20.10.0/24",
+      "10.30.10.0/24",
       "10.90.0.0/24",
       "10.88.0.0/16",
       "192.168.122.0/24"

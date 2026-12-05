@@ -132,32 +132,63 @@ cfg_load() {
 cfg_load || true    # deferred; --help works on an uninstalled box
 
 # --------------------------------------------------------------------------
-# Destination catalogue for this host (EDT1). The UI must never hardcode a
-# subnet; `hs-admin catalogue` hands it these and `--routes` accepts the ids.
+# Destination catalogue. The UI must never hardcode a subnet; `hs-admin
+# catalogue` hands it these and `--routes` accepts the ids. The catalogue is
+# SITE DATA and lives in .env as HS_ROUTE_CATALOG="id=CIDR,id=CIDR,..." - empty
+# or unset means an empty catalogue (literal CIDRs are still accepted).
 # --------------------------------------------------------------------------
-CAT_IDS=(lan static-edt lab tunnel)
-cat_cidr() {
-    case "$1" in
-        lan)        echo "192.168.2.0/24" ;;
-        static-edt) echo "172.15.4.0/24"  ;;
-        lab)        echo "172.16.4.0/24"  ;;
-        tunnel)     echo "172.16.0.0/24"  ;;
-        *)          return 1 ;;
-    esac
+CAT_IDS=()
+declare -A CAT_MAP=()
+
+# valid_cidr STR: strict IPv4 or IPv6 CIDR. Pure bash, no eval, no external tool.
+valid_cidr() {
+    local c=$1 addr pfx o rest
+    [[ $c == */* ]] || return 1
+    addr=${c%/*}; pfx=${c##*/}
+    [[ $pfx =~ ^[0-9]{1,3}$ ]] || return 1
+    if [[ $addr =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+        (( 10#$pfx <= 32 )) || return 1
+        local IFS=.; for o in $addr; do (( 10#$o <= 255 )) || return 1; done
+        return 0
+    fi
+    if [[ $addr =~ ^[0-9a-fA-F:]+$ && $addr == *:* ]]; then
+        (( 10#$pfx <= 128 )) || return 1
+        [[ $addr != *:::* ]] || return 1
+        rest=${addr//::/}; [[ $(( ${#addr} - ${#rest} )) -le 2 ]] || return 1   # at most one "::"
+        local groups=${addr//[^:]/}
+        [[ $addr =~ (^|:)[0-9a-fA-F]{5,}(:|$) ]] && return 1
+        (( ${#groups} <= 7 + 1 )) || return 1
+        if [[ $addr != *::* ]]; then (( ${#groups} == 7 )) || return 1; fi
+        return 0
+    fi
+    return 1
 }
-cat_desc() {
-    case "$1" in
-        lan)        echo "physical LAN behind bridge0" ;;
-        static-edt) echo "podman static network (br-static-edt)" ;;
-        lab)        echo "lab network, static addressing, services via edy-proxy-go" ;;
-        tunnel)     echo "the WireGuard tunnel subnet on this host (wg0)" ;;
-    esac
+
+# load_catalog SPEC: fills CAT_IDS / CAT_MAP. Bad entries are skipped with a
+# warning; the value is only ever split and pattern-matched, never evaluated.
+load_catalog() {
+    local spec=$1 ent id cidr
+    local oldifs=$IFS
+    IFS=','; set -- $spec; IFS=$oldifs
+    for ent in "$@"; do
+        ent=${ent// /}
+        [[ -z $ent ]] && continue
+        if [[ $ent != *=* ]]; then warn "HS_ROUTE_CATALOG: skipping '$ent' (not id=CIDR)"; continue; fi
+        id=${ent%%=*}; cidr=${ent#*=}
+        if ! [[ $id =~ ^[a-z0-9-]+$ ]]; then warn "HS_ROUTE_CATALOG: skipping bad id '$id'"; continue; fi
+        if ! valid_cidr "$cidr"; then warn "HS_ROUTE_CATALOG: skipping '$id': '$cidr' is not a valid CIDR"; continue; fi
+        if [[ -n ${CAT_MAP[$id]:-} ]]; then warn "HS_ROUTE_CATALOG: skipping duplicate id '$id'"; continue; fi
+        CAT_IDS+=("$id"); CAT_MAP[$id]=$cidr
+    done
 }
+cat_cidr() { [[ -n ${CAT_MAP[$1]:-} ]] || return 1; echo "${CAT_MAP[$1]}"; }
+cat_desc() { echo "configured in HS_ROUTE_CATALOG"; }
 
 # --------------------------------------------------------------------------
 # plumbing
 # --------------------------------------------------------------------------
 warn() { printf '%s: %s\n' "$PROG" "$*" >&2; }
+load_catalog "${CFG[HS_ROUTE_CATALOG]:-}"
 
 # Emit {"error": ...} on stdout so the plugin always parses a JSON body, put the
 # human text on stderr, and exit non-zero. Only ever called from the top-level
@@ -813,7 +844,7 @@ EOF
     if [[ $ephemeral == true ]]; then
         add_note "This key is EPHEMERAL: headscale removes the node automatically once it goes offline. Do not use an ephemeral key for a subnet router - its approved routes disappear with it."
     fi
-    add_note "Control server is ${url}, bound to ${listen}. On EDT1 that address lives on the virbr-edy libvirt bridge, so a client can only finish the join if it can actually reach ${url} - from the edy-lab VM network, across the WireGuard tunnel, or through a reverse proxy. Check first with: curl -s ${url}/health"
+    add_note "Control server is ${url}, bound to ${listen}. If that address is on an internal bridge, a client can only finish the join if it can actually reach ${url} - from that network, across a VPN tunnel, or through a reverse proxy. Check first with: curl -s ${url}/health"
     case $os in
       linux)   add_note "On Linux --accept-routes is OFF by default, which is why it is spelled out in the join command. Windows and macOS accept routes by default; the flag is passed on every platform anyway so the same command is correct everywhere." ;;
       windows) add_note "Windows accepts subnet routes by default; the flag is included so the command matches every other platform. --unattended keeps the tunnel up when no user is logged in - drop it on a personal laptop, keep it on a server or kiosk." ;;
